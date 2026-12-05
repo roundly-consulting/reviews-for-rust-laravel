@@ -30,7 +30,7 @@ same rounding, same JSON.
 Requires Rust 1.99 and Laravel Rust 0.2.
 
 ```bash
-cargo add reviews-for-rust-laravel media-library-for-rust-laravel
+cargo add reviews-for-rust-laravel media-library-for-rust-laravel --features postgres   # or mysql, sqlite
 ```
 
 ## Usage

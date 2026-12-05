@@ -1,39 +1,77 @@
-//! Package Template for Laravel Rust.
+//! # Reviews for Rust Laravel
 //!
-//! The public API comes in three layers that run the same code:
+//! Ratings and reviews for any model: moderation (a word list or your own moderator), owner
+//! responses, helpful votes, a verified flag, soft deletion, cached aggregate columns and review
+//! photos through the media library. The Rust twin of `reviews-for-laravel`: same tables, same
+//! rounding, same JSON.
 //!
-//! - [`package_template()`]: the facade stand-in, resolving the [`PackageTemplateApi`] contract
-//!   from the container (a test can swap in [`PackageTemplateFake`]);
-//! - [`PackageTemplateManager`]: the contract's implementation, for dependency injection;
+//! - [`reviews()`]: the [`ReviewsApi`] as registered in the container (the facade);
+//! - [`about()`]: one subject's reads (summary, average, distribution) and its review builder;
+//! - [`ReviewsManager`]: the contract's implementation, for dependency injection;
+//! - [`ReviewsFake`]: a recording double for host tests;
 //! - [`actions`]: the use cases themselves.
 //!
-//! Register [`PackageTemplateServiceProvider`] in your application:
+//! Host models implement the traits:
 //!
-//! ```ignore
-//! Application::configure().with_providers(|providers| {
-//!     providers.add(package_template_for_rust_laravel::PackageTemplateServiceProvider);
-//! });
+//! ```no_run
+//! # use laravel::model::model;
+//! use reviews_for_rust_laravel::{CanReview, CanVoteOnReviews, HasReviews, MaintainsReviewAggregates};
+//!
+//! #[model]
+//! pub struct Product {
+//!     pub id: i64,
+//!     #[default]
+//!     pub reviews_count: i64,
+//!     pub reviews_avg: Option<f64>,
+//! }
+//!
+//! #[model]
+//! pub struct User {
+//!     pub id: i64,
+//! }
+//!
+//! impl HasReviews for Product {}
+//! impl MaintainsReviewAggregates for Product {}
+//! impl CanReview for User {}
+//! impl CanVoteOnReviews for User {}
 //! ```
 
-use laravel::container::Inject;
-
 pub mod actions;
+mod commands;
 mod config;
 mod contract;
+pub mod data;
+mod enums;
+mod error;
+pub mod events;
 mod fake;
+mod helper;
+mod listeners;
 mod manager;
+mod models;
+mod moderation;
+mod photos;
+mod php;
 mod provider;
+mod resources;
+mod scopes;
+mod support;
+mod traits;
 
-pub use config::PackageTemplateConfig;
-pub use contract::PackageTemplateApi;
-pub use fake::PackageTemplateFake;
-pub use manager::PackageTemplateManager;
-pub use provider::PackageTemplateServiceProvider;
+pub use config::{PhotoVisibility, ReviewsConfig};
+pub use contract::ReviewsApi;
+pub use data::{Distribution, Meta, ModerationOutcome, NewReview, RatingSummary, ReviewChanges, ReviewSubmission};
+pub use enums::{ModerationDecision, ReviewStatus};
+pub use error::ReviewsError;
+pub use fake::{Recorded, RecordedCall, ReviewsFake};
+pub use helper::{PendingReview, ReviewableScope, about, reviews};
+pub use manager::ReviewsManager;
+pub use models::{Review, ReviewFactory, ReviewVote, ReviewVoteFactory};
+pub use moderation::{NullModerator, ReviewModerator, WordListModerator};
+pub use provider::ReviewsServiceProvider;
+pub use resources::{AUTHOR_ROLE, PhotoResource, REVIEWABLE_ROLE, ReviewResource};
+pub use scopes::ReviewQuery;
+pub use traits::{CanReview, CanVoteOnReviews, HasReviews, MaintainsReviewAggregates};
 
-/// The translation namespace: `package-template::messages.greeting`.
-pub const NAMESPACE: &str = "package-template";
-
-/// The package's API, as registered in the container: the manager, or a fake in tests.
-pub async fn package_template() -> laravel::Result<Inject<dyn PackageTemplateApi>> {
-    laravel::resolve::<dyn PackageTemplateApi>().await
-}
+/// The translation namespace (`reviews::messages.…`).
+pub const NAMESPACE: &str = "reviews";

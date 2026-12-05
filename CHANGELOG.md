@@ -1,7 +1,27 @@
 # Changelog
 
-All notable changes to `package-template-for-rust-laravel` are documented in this file. The format follows
+All notable changes to `reviews-for-rust-laravel` are documented in this file. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
+
+### Added
+
+- Reviews of any host model, by any host model (`{type, id}` references), with the PHP twin's
+  `reviews` and `review_votes` tables.
+- `about(subject).by(author)` builder and `HasReviews::add_review`; `REVIEWS_ONE_PER_AUTHOR`
+  enforced under concurrency by locking the author's row (authors registered with
+  `ReviewsServiceProvider::author`).
+- Moderation: the null and word-list moderators (`REVIEWS_MODERATOR`, `REVIEWS_BANNED_WORDS`), a
+  host `ReviewModerator`, auto-approve, a default status and re-moderation of edits.
+- Approve, reject (with a reason), verify, owner responses, helpful votes (one per voter, flipped on
+  re-vote), soft delete, restore and force delete.
+- Rating reads: average, count, distribution, photo counts and `RatingSummary`, byte-for-byte with
+  the PHP twin; `latest_first` and `most_helpful` orderings.
+- Cached `reviews_count` / `reviews_avg` columns kept in sync for subjects registered with
+  `ReviewsServiceProvider::aggregates`, and `laravel reviews:recount <morph>`.
+- Review photos through the media library: limits, mime types, sizes, private photos on a private
+  disk with signed URLs, responsive widths, variants warmed on approval.
+- `ReviewResource` (authors and subjects through the reference renderer), the events, `ReviewsFake`
+  and en + sk messages.

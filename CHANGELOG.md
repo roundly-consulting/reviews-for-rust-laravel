@@ -25,3 +25,8 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
   disk with signed URLs, responsive widths, variants warmed on approval.
 - `ReviewResource` (authors and subjects through the reference renderer), the events, `ReviewsFake`
   and en + sk messages.
+
+### Fixed
+
+- The aggregate recount runs its transaction, subject row lock and write on the subject model's own
+  connection, like PHP, instead of the default one.

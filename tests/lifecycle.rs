@@ -132,3 +132,63 @@ async fn deleting_restoring_and_erasing(app: Application) -> laravel::Result<()>
     events.assert_dispatched_times::<ReviewForceDeleted>(1);
     Ok(())
 }
+
+/// A cached-aggregate subject on a second connection.
+#[laravel::model::model(table = "catalogs", morph = "SecondCatalog", connection = "second")]
+pub struct SecondCatalog {
+    /// The key.
+    pub id: i64,
+    /// The cached count.
+    #[default]
+    pub reviews_count: i64,
+}
+
+impl reviews_for_rust_laravel::HasReviews for SecondCatalog {}
+impl MaintainsReviewAggregates for SecondCatalog {}
+
+fn create_with_second() -> Application {
+    common::configure_with(common::provider().aggregates::<SecondCatalog>(), &[]).create()
+}
+
+// A2: the recount locks and writes the subject on the subject's own connection.
+#[laravel::test(app = create_with_second)]
+async fn a_recount_runs_on_the_subject_connection(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let file = std::env::temp_dir().join(format!("reviews-second-{}.sqlite", std::process::id()));
+    let _ = std::fs::remove_file(&file);
+    laravel::resolve::<laravel::db::DatabaseManager>()
+        .await?
+        .add_connection(
+            "second",
+            laravel::config::database::ConnectionConfig::new(format!("sqlite://{}?mode=rwc", file.display())),
+        );
+    laravel::db::connection("second")?
+        .schema()
+        .create("catalogs", |table| {
+            table.id();
+            table.integer("reviews_count").unsigned().default("0");
+            table.decimal("reviews_avg", 8, 4).nullable();
+        })
+        .await?;
+    // Same key on both connections, so a write to the wrong one shows.
+    let local = common::catalog().await?;
+    let second = laravel::model::create!(SecondCatalog {}).await?;
+    assert_eq!(local.id, second.id);
+    about(r(&second))
+        .by(r(&common::member().await?))
+        .rating(4)
+        .approved()
+        .create()
+        .await?;
+    assert!(second.recount_reviews().await?);
+    let stored = SecondCatalog::query().find(second.id).await?.expect("stored");
+    assert_eq!(stored.reviews_count, 1);
+    assert_eq!(
+        cached(&local).await?,
+        (0, None),
+        "the default connection's row is untouched"
+    );
+    assert_eq!(reviews().await?.recount_all("SecondCatalog").await?, Some(1));
+    let _ = std::fs::remove_file(&file);
+    Ok(())
+}

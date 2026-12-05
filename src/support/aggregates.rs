@@ -26,41 +26,51 @@ fn key_column<M: Model>() -> String {
 /// serialise, so the last committed write wins with the latest data), then a shared lock on the
 /// approved reviews it reads (a concurrent approval waits for the read instead of slipping past
 /// it). The average is stored as the PHP twin's PDO binds it: 14 significant digits.
+///
+/// The transaction, the lock and the write run on the subject's own connection (PHP
+/// `$this->getConnection()`), so a subject on a non-default connection still serialises and is
+/// written where it lives. The reviews are read on the `Review` model's connection, as in PHP.
 pub(crate) async fn recount<M: MaintainsReviewAggregates>(id: i64) -> laravel::Result<()> {
-    db::transaction(async |_tx| {
-        database::query::<M>()
-            .filter(col(key_column::<M>()).eq(id))
-            .lock_for_update()
-            .first()
-            .await?;
-        let approved = || {
-            Review::query()
-                .filter(
-                    Review::top_level()
-                        & Review::kept()
-                        & Review::approved()
-                        & Review::reviewable_type.eq(Some(M::META.morph.to_owned()))
-                        & Review::reviewable_id.eq(Some(id)),
+    let connection = match M::META.connection {
+        Some(name) => db::connection(name)?,
+        None => db::default_connection()?,
+    };
+    connection
+        .transaction(async |_tx| {
+            database::query::<M>()
+                .filter(col(key_column::<M>()).eq(id))
+                .lock_for_update()
+                .first()
+                .await?;
+            let approved = || {
+                Review::query()
+                    .filter(
+                        Review::top_level()
+                            & Review::kept()
+                            & Review::approved()
+                            & Review::reviewable_type.eq(Some(M::META.morph.to_owned()))
+                            & Review::reviewable_id.eq(Some(id)),
+                    )
+                    .select_column("rating")
+                    .shared_lock()
+            };
+            let count = db::table(db::sub(approved(), "approved_reviews")).count().await?;
+            let average = db::table(db::sub(approved(), "approved_reviews"))
+                .avg("rating")
+                .await?
+                .map(pdo_float);
+            connection
+                .table(M::META.table)
+                .filter(col(M::META.key.name()).eq(id))
+                .update(
+                    Values::new()
+                        .set(M::COUNT_COLUMN, i64::try_from(count).unwrap_or(i64::MAX))
+                        .set(M::AVG_COLUMN, average),
                 )
-                .select_column("rating")
-                .shared_lock()
-        };
-        let count = db::table(db::sub(approved(), "approved_reviews")).count().await?;
-        let average = db::table(db::sub(approved(), "approved_reviews"))
-            .avg("rating")
-            .await?
-            .map(pdo_float);
-        db::table(M::META.table)
-            .filter(col(M::META.key.name()).eq(id))
-            .update(
-                Values::new()
-                    .set(M::COUNT_COLUMN, i64::try_from(count).unwrap_or(i64::MAX))
-                    .set(M::AVG_COLUMN, average),
-            )
-            .await?;
-        Ok(())
-    })
-    .await
+                .await?;
+            Ok(())
+        })
+        .await
 }
 
 pub(crate) fn recount_boxed<M: MaintainsReviewAggregates>(id: i64) -> Boxed<()> {

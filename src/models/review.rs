@@ -137,23 +137,21 @@ impl Review {
         Self::parent_id.is_not_null()
     }
 
-    /// Written by `author`. A non-integer key matches nothing (the columns hold integers).
+    /// Written by `author`. A key that isn't a canonical integer (`"05"`, a UUID) matches nothing.
     #[must_use]
     pub fn authored_by(author: &ModelRef) -> Condition {
-        match author.id {
-            RefKey::Int(id) => Self::author_type.eq(Some(author.kind.clone())) & Self::author_id.eq(Some(id)),
-            RefKey::String(_) => laravel::db::any(Vec::<Condition>::new()),
+        match author.int_key() {
+            Some(id) => Self::author_type.eq(Some(author.kind.clone())) & Self::author_id.eq(Some(id)),
+            None => laravel::db::any(Vec::<Condition>::new()),
         }
     }
 
-    /// About `reviewable` (the PHP `for` scope). A non-integer key matches nothing.
+    /// About `reviewable` (the PHP `for` scope). A key that isn't a canonical integer matches nothing.
     #[must_use]
     pub fn about(reviewable: &ModelRef) -> Condition {
-        match reviewable.id {
-            RefKey::Int(id) => {
-                Self::reviewable_type.eq(Some(reviewable.kind.clone())) & Self::reviewable_id.eq(Some(id))
-            }
-            RefKey::String(_) => laravel::db::any(Vec::<Condition>::new()),
+        match reviewable.int_key() {
+            Some(id) => Self::reviewable_type.eq(Some(reviewable.kind.clone())) & Self::reviewable_id.eq(Some(id)),
+            None => laravel::db::any(Vec::<Condition>::new()),
         }
     }
 

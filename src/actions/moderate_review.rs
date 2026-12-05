@@ -71,7 +71,7 @@ pub(crate) async fn settle(
 
 /// The bound moderator; the null one before the provider bound any.
 async fn moderator() -> Arc<dyn ReviewModerator> {
-    match laravel::resolve::<dyn ReviewModerator>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<dyn ReviewModerator>().await {
         Ok(moderator) => moderator.into(),
         Err(_) => Arc::new(NullModerator),
     }

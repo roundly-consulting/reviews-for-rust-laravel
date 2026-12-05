@@ -56,8 +56,8 @@ pub enum ReviewsError {
         morph: String,
     },
 
-    /// A host model reference whose key isn't an integer: the reviews columns hold integer keys
-    /// (`REVIEWS_KEY_TYPE=bigint`).
+    /// A host model reference whose key isn't a canonical integer (`7` or `"7"`; never `"07"`,
+    /// `"+7"` or a UUID): the reviews columns hold integer keys (`REVIEWS_KEY_TYPE=bigint`).
     #[error("Only integer model keys are supported, [{}#{}] given.", .0.kind, .0.id)]
     #[status(422)]
     UnsupportedKey(ModelRef),

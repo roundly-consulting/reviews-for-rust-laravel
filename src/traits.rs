@@ -147,10 +147,8 @@ pub trait CanVoteOnReviews: Model<Key = i64> + Send + Sync + 'static {
 }
 
 fn votes_by(voter: &ModelRef, review: i64) -> Builder<ReviewVote> {
-    let id = match voter.id {
-        RefKey::Int(id) => id,
-        RefKey::String(_) => i64::MIN,
-    };
+    // A key the columns can't hold matches no vote.
+    let id = voter.int_key().unwrap_or(i64::MIN);
     ReviewVote::query().filter(
         ReviewVote::review_id.eq(review)
             & ReviewVote::voter_type.eq(Some(voter.kind.clone()))

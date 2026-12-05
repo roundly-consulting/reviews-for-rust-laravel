@@ -257,7 +257,7 @@ async fn servable_variant(media: &Media, variant: &str) -> String {
 /// The variant names declared for the photo's bucket on reviews: the bucket's own, its responsive
 /// widths and the model-level ones.
 pub(crate) async fn declared_variants(media: &Media) -> Vec<String> {
-    let Ok(registry) = laravel::resolve::<ModelRegistry>().await else {
+    let Ok(registry) = package_toolkit_for_rust_laravel::app::resolve::<ModelRegistry>().await else {
         return Vec::new();
     };
     let Some(definition) = registry.get(<Review as laravel::model::Model>::META.morph) else {

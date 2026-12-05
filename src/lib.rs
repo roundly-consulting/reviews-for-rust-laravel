@@ -60,7 +60,9 @@ mod traits;
 
 pub use config::{PhotoVisibility, ReviewsConfig};
 pub use contract::ReviewsApi;
-pub use data::{Distribution, Meta, ModerationOutcome, NewReview, RatingSummary, ReviewChanges, ReviewSubmission};
+pub use data::{
+    Distribution, Meta, ModerationOutcome, NewReview, PendingPhoto, RatingSummary, ReviewChanges, ReviewSubmission,
+};
 pub use enums::{ModerationDecision, ReviewStatus};
 pub use error::ReviewsError;
 pub use fake::{Recorded, RecordedCall, ReviewsFake};
@@ -72,6 +74,12 @@ pub use provider::ReviewsServiceProvider;
 pub use resources::{AUTHOR_ROLE, PhotoResource, REVIEWABLE_ROLE, ReviewResource};
 pub use scopes::ReviewQuery;
 pub use traits::{CanReview, CanVoteOnReviews, HasReviews, MaintainsReviewAggregates};
+
+// Hosts pass their models as `ModelRef`s, implement `ReviewModerator` (`async_trait`) and read the
+// enums' labels (`Helpers`) without adding the toolkit or the enums crate themselves.
+pub use enums_for_rust_laravel::Helpers;
+pub use package_toolkit_for_rust_laravel::async_trait;
+pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 /// The translation namespace (`reviews::messages.…`).
 pub const NAMESPACE: &str = "reviews";

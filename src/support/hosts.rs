@@ -8,7 +8,7 @@ use std::sync::RwLock;
 use laravel::db::col;
 use laravel::model::Model;
 use package_toolkit_for_rust_laravel::database;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::error::ReviewsError;
 use crate::traits::MaintainsReviewAggregates;
@@ -143,15 +143,14 @@ fn lock<M: Model<Key = i64>>(id: i64) -> Boxed<bool> {
 
 /// The integer key of `model`.
 pub(crate) fn key(model: &ModelRef) -> Result<i64, ReviewsError> {
-    match &model.id {
-        RefKey::Int(id) => Ok(*id),
-        RefKey::String(_) => Err(ReviewsError::UnsupportedKey(model.clone())),
-    }
+    model
+        .int_key()
+        .ok_or_else(|| ReviewsError::UnsupportedKey(model.clone()))
 }
 
 /// The registry in the container; an empty one before the provider registered it.
 pub(crate) async fn registry() -> laravel::container::Inject<HostModels> {
-    match laravel::resolve::<HostModels>().await {
+    match package_toolkit_for_rust_laravel::app::resolve::<HostModels>().await {
         Ok(models) => models,
         Err(_) => laravel::container::Inject::from(std::sync::Arc::new(HostModels::default())),
     }

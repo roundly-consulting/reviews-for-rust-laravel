@@ -281,6 +281,31 @@ async fn string_keys_are_refused(app: Application) -> laravel::Result<()> {
 }
 
 #[laravel::test(app = common::create)]
+async fn a_canonical_string_key_is_the_integer_and_other_spellings_are_refused(
+    app: Application,
+) -> laravel::Result<()> {
+    let _ = &app;
+    let (catalog, ada) = pair().await?;
+    let spelled = ModelRef::new("Member", ada.id.to_string());
+    let review = reviews()
+        .await?
+        .create(NewReview::new(r(&catalog), spelled.clone()).rating(5))
+        .await?;
+    assert_eq!(review.author_id, Some(ada.id));
+    assert_eq!(Review::query().filter(Review::authored_by(&spelled)).count().await?, 1);
+    for alias in [format!("0{}", ada.id), format!("+{}", ada.id), format!(" {}", ada.id)] {
+        let alias = ModelRef::new("Member", alias);
+        let result = reviews()
+            .await?
+            .create(NewReview::new(r(&catalog), alias.clone()).rating(4))
+            .await;
+        assert!(matches!(result, Err(ReviewsError::UnsupportedKey(ref key)) if key == &alias));
+        assert_eq!(Review::query().filter(Review::authored_by(&alias)).count().await?, 0);
+    }
+    Ok(())
+}
+
+#[laravel::test(app = common::create)]
 async fn edits_are_re_moderated_and_announced(app: Application) -> laravel::Result<()> {
     let _ = &app;
     let (catalog, ada) = pair().await?;

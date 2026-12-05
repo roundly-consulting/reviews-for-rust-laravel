@@ -6,6 +6,16 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 
 ## Unreleased
 
+### Changed
+
+- `reviews()` and `ReviewsManager` return an error instead of panicking outside a running
+  application.
+- Host keys are read only in their canonical spelling: the string `"7"` is the integer `7`, and
+  `"07"`, `"+7"` or `" 7"` are refused (`UnsupportedKey`).
+- `PendingPhoto`, `ModelRef`, `RefKey`, `async_trait` and the enums' `Helpers` are re-exported at the
+  crate root; the README installs with plain `cargo add` lines.
+- CI runs the doctests.
+
 ### Added
 
 - Reviews of any host model, by any host model (`{type, id}` references), with the PHP twin's

@@ -7,8 +7,9 @@ mod common;
 use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use media_library_for_rust_laravel::MediaLibraryServiceProvider;
-use package_toolkit_for_rust_laravel::reference::ModelRef;
-use reviews_for_rust_laravel::{CanReview, HasReviews, Review, ReviewsServiceProvider, reviews};
+use reviews_for_rust_laravel::{
+    CanReview, HasReviews, ModelRef, Review, ReviewsApi, ReviewsManager, ReviewsServiceProvider, reviews,
+};
 
 #[model(table = "catalogs")]
 pub struct Product {
@@ -62,4 +63,18 @@ async fn the_readme_example_runs(app: Application) -> laravel::Result<()> {
     let summary = product.rating_summary().await?;
     assert_eq!((summary.average, summary.count), (Some(5.0), 1));
     Ok(())
+}
+
+#[tokio::test]
+async fn outside_an_application_the_api_is_an_error_not_a_panic() {
+    assert!(reviews().await.is_err());
+    let error = ReviewsManager
+        .recount(&ModelRef::new("Product", 1))
+        .await
+        .err()
+        .unwrap_or_else(|| panic!("recounted"));
+    assert!(
+        error.to_string().contains("needs a running Laravel Rust application"),
+        "{error}"
+    );
 }

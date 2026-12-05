@@ -30,8 +30,14 @@ same rounding, same JSON.
 Requires Rust 1.99 and Laravel Rust 0.2.
 
 ```bash
-cargo add reviews-for-rust-laravel media-library-for-rust-laravel --features postgres   # or mysql, sqlite
+cargo add reviews-for-rust-laravel
+cargo add media-library-for-rust-laravel
 ```
+
+Your app adds the media library's provider before the reviews one. The crate's `sqlite`,
+`postgres` and `mysql` features are for its standalone builds, tests and docs.rs only: your app's
+own `laravel-rust` driver feature (`database-postgres`, `database-mysql` or `database-sqlite`)
+completes the build.
 
 ## Usage
 
@@ -40,8 +46,7 @@ write and read reviews:
 
 ```rust
 use media_library_for_rust_laravel::MediaLibraryServiceProvider;
-use package_toolkit_for_rust_laravel::reference::ModelRef;
-use reviews_for_rust_laravel::{CanReview, HasReviews, Review, ReviewsServiceProvider, reviews};
+use reviews_for_rust_laravel::{CanReview, HasReviews, ModelRef, Review, ReviewsServiceProvider, reviews};
 
 impl HasReviews for Product {}
 impl CanReview for User {}

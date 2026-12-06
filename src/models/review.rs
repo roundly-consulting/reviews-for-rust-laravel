@@ -6,6 +6,7 @@ use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 use crate::data::Meta;
 use crate::enums::ReviewStatus;
 use crate::error::ReviewsError;
+use crate::keys::{self, HostKey};
 use crate::models::ReviewVote;
 
 /// A review of a host model, or an owner response to one (`parent_id` set): who wrote it, what
@@ -22,11 +23,11 @@ pub struct Review {
     /// The subject's morph name.
     pub reviewable_type: Option<String>,
     /// The subject's key.
-    pub reviewable_id: Option<i64>,
+    pub reviewable_id: Option<HostKey>,
     /// The author's morph name.
     pub author_type: Option<String>,
     /// The author's key.
-    pub author_id: Option<i64>,
+    pub author_id: Option<HostKey>,
     /// The rating; `None` for a text-only review or a response.
     pub rating: Option<i64>,
     /// Where it is in moderation.
@@ -57,9 +58,9 @@ pub struct Review {
     pub deleted_at: Option<Timestamp>,
 }
 
-fn reference(kind: Option<&String>, id: Option<i64>) -> Option<ModelRef> {
+fn reference(kind: Option<&String>, id: Option<HostKey>) -> Option<ModelRef> {
     match (kind, id) {
-        (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), RefKey::Int(id))),
+        (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), id)),
         _ => None,
     }
 }
@@ -137,19 +138,20 @@ impl Review {
         Self::parent_id.is_not_null()
     }
 
-    /// Written by `author`. A key that isn't a canonical integer (`"05"`, a UUID) matches nothing.
+    /// Written by `author`. A key this build doesn't store, or a non-canonical spelling of one
+    /// (`"05"`), matches nothing.
     #[must_use]
     pub fn authored_by(author: &ModelRef) -> Condition {
-        match author.int_key() {
+        match keys::parse(&author.id) {
             Some(id) => Self::author_type.eq(Some(author.kind.clone())) & Self::author_id.eq(Some(id)),
             None => laravel::db::any(Vec::<Condition>::new()),
         }
     }
 
-    /// About `reviewable` (the PHP `for` scope). A key that isn't a canonical integer matches nothing.
+    /// About `reviewable` (the PHP `for` scope). A key this build doesn't store matches nothing.
     #[must_use]
     pub fn about(reviewable: &ModelRef) -> Condition {
-        match reviewable.int_key() {
+        match keys::parse(&reviewable.id) {
             Some(id) => Self::reviewable_type.eq(Some(reviewable.kind.clone())) & Self::reviewable_id.eq(Some(id)),
             None => laravel::db::any(Vec::<Condition>::new()),
         }
@@ -347,7 +349,7 @@ impl ReviewFactory {
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key (the reviews columns hold integers).
+    /// When the reference's key isn't one this build stores ([`HostKey`]).
     #[must_use]
     pub fn for_reviewable(self, reviewable: &ModelRef) -> Self {
         let (kind, id) = super::parts(reviewable);
@@ -358,7 +360,7 @@ impl ReviewFactory {
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key.
+    /// When the reference's key isn't one this build stores.
     #[must_use]
     pub fn by_author(self, author: &ModelRef) -> Self {
         let (kind, id) = super::parts(author);

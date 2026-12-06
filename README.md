@@ -37,7 +37,11 @@ cargo add media-library-for-rust-laravel
 Your app adds the media library's provider before the reviews one. The crate's `sqlite`,
 `postgres` and `mysql` features are for its standalone builds, tests and docs.rs only: your app's
 own `laravel-rust` driver feature (`database-postgres`, `database-mysql` or `database-sqlite`)
-completes the build.
+completes the build. Hosts keyed by UUID or ULID (`REVIEWS_KEY_TYPE`) enable the matching feature:
+
+```toml
+reviews-for-rust-laravel = { version = "0.1", features = ["uuid-keys"] } # or "ulid-keys"
+```
 
 ## Usage
 

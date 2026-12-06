@@ -11,13 +11,14 @@ use package_toolkit_for_rust_laravel::database;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::error::ReviewsError;
+use crate::keys::{self, HostKey};
 use crate::traits::MaintainsReviewAggregates;
 
 type Boxed<T> = Pin<Box<dyn Future<Output = laravel::Result<T>> + Send>>;
 /// Locks the row keyed `id` `FOR UPDATE`: whether it exists.
-type LockFn = fn(i64) -> Boxed<bool>;
+type LockFn = fn(HostKey) -> Boxed<bool>;
 /// Recounts the aggregates of the row keyed `id`.
-type RecountFn = fn(i64) -> Boxed<()>;
+type RecountFn = fn(HostKey) -> Boxed<()>;
 /// Recounts every row of the model: how many.
 type RecountAllFn = fn() -> Boxed<u64>;
 
@@ -54,7 +55,7 @@ impl std::fmt::Debug for HostModels {
 
 impl HostModels {
     /// Registers the author model `M`.
-    pub(crate) fn register_author<M: Model<Key = i64>>(&self) {
+    pub(crate) fn register_author<M: Model<Key = HostKey>>(&self) {
         if let Ok(mut entries) = self.authors.write() {
             entries.insert(M::META.morph, lock::<M>);
         }
@@ -78,7 +79,7 @@ impl HostModels {
     /// # Errors
     ///
     /// `UnregisteredAuthor` when its model isn't registered (the lock is what makes the
-    /// one-review rule hold under concurrency), `UnsupportedKey` for a non-integer key.
+    /// one-review rule hold under concurrency), `UnsupportedKey` for a key this build doesn't store.
     pub(crate) async fn lock_author(&self, author: &ModelRef) -> Result<(), ReviewsError> {
         let id = key(author)?;
         let entry = self
@@ -132,7 +133,7 @@ impl HostModels {
     }
 }
 
-fn lock<M: Model<Key = i64>>(id: i64) -> Boxed<bool> {
+fn lock<M: Model<Key = HostKey>>(id: HostKey) -> Boxed<bool> {
     Box::pin(async move {
         let query = database::query::<M>()
             .filter(col(format!("{}.{}", M::META.table, M::META.key.name())).eq(id))
@@ -141,11 +142,10 @@ fn lock<M: Model<Key = i64>>(id: i64) -> Boxed<bool> {
     })
 }
 
-/// The integer key of `model`.
-pub(crate) fn key(model: &ModelRef) -> Result<i64, ReviewsError> {
-    model
-        .int_key()
-        .ok_or_else(|| ReviewsError::UnsupportedKey(model.clone()))
+/// The key of `model` as this build stores it ([`HostKey`]), in its canonical spelling only:
+/// `"05"` never names row 5.
+pub(crate) fn key(model: &ModelRef) -> Result<HostKey, ReviewsError> {
+    keys::parse(&model.id).ok_or_else(|| ReviewsError::UnsupportedKey(model.clone()))
 }
 
 /// The registry in the container; an empty one before the provider registered it.

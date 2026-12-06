@@ -8,18 +8,21 @@ pub use review_vote::{ReviewVote, ReviewVoteFactory};
 
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
-/// The morph name and integer key of `model`.
+use crate::keys::{self, HostKey};
+
+/// The morph name and key of `model`.
 ///
 /// # Panics
 ///
-/// When the key isn't an integer: a factory state is test code, and the reviews columns hold
-/// integer keys.
-fn parts(model: &ModelRef) -> (String, i64) {
-    match model.int_key() {
+/// When the key isn't one this build stores ([`HostKey`]): a factory state is test code.
+fn parts(model: &ModelRef) -> (String, HostKey) {
+    match keys::parse(&model.id) {
         Some(id) => (model.kind.clone(), id),
         None => panic!(
-            "the reviews columns hold integer keys, [{}#{}] given",
-            model.kind, model.id
+            "the reviews columns hold {} keys, [{}#{}] given",
+            keys::described(),
+            model.kind,
+            model.id
         ),
     }
 }

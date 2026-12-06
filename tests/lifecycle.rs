@@ -1,5 +1,7 @@
 //! Deleting, restoring and erasing reviews, and the cached aggregates that follow them.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::event;

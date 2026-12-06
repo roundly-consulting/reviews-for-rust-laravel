@@ -1,5 +1,7 @@
 //! The data structs' wire shapes, the statuses and the error statuses.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::testing::prelude::*;

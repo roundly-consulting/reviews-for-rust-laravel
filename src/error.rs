@@ -56,9 +56,10 @@ pub enum ReviewsError {
         morph: String,
     },
 
-    /// A host model reference whose key isn't a canonical integer (`7` or `"7"`; never `"07"`,
-    /// `"+7"` or a UUID): the reviews columns hold integer keys (`REVIEWS_KEY_TYPE=bigint`).
-    #[error("Only integer model keys are supported, [{}#{}] given.", .0.kind, .0.id)]
+    /// A host model reference whose key isn't one the reviews columns hold: an integer
+    /// (`REVIEWS_KEY_TYPE=bigint`; `7` or `"7"`, never `"07"` or `"+7"`), or a UUID / ULID with the
+    /// `uuid-keys` / `ulid-keys` feature, each in its canonical spelling.
+    #[error("Only {} model keys are supported, [{}#{}] given.", crate::keys::described(), .0.kind, .0.id)]
     #[status(422)]
     UnsupportedKey(ModelRef),
 

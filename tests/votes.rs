@@ -1,6 +1,8 @@
 //! Helpful votes: one per voter per review, flipped on a re-vote, tallied in the same
 //! transaction.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::event;

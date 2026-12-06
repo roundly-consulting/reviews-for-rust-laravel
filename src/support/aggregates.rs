@@ -7,6 +7,7 @@ use laravel::db::{self, Values, col};
 use laravel::model::Model;
 use package_toolkit_for_rust_laravel::database;
 
+use crate::keys::HostKey;
 use crate::models::Review;
 use crate::php::pdo_float;
 use crate::traits::MaintainsReviewAggregates;
@@ -30,7 +31,7 @@ fn key_column<M: Model>() -> String {
 /// The transaction, the lock and the write run on the subject's own connection (PHP
 /// `$this->getConnection()`), so a subject on a non-default connection still serialises and is
 /// written where it lives. The reviews are read on the `Review` model's connection, as in PHP.
-pub(crate) async fn recount<M: MaintainsReviewAggregates>(id: i64) -> laravel::Result<()> {
+pub(crate) async fn recount<M: MaintainsReviewAggregates>(id: HostKey) -> laravel::Result<()> {
     let connection = match M::META.connection {
         Some(name) => db::connection(name)?,
         None => db::default_connection()?,
@@ -73,17 +74,21 @@ pub(crate) async fn recount<M: MaintainsReviewAggregates>(id: i64) -> laravel::R
         .await
 }
 
-pub(crate) fn recount_boxed<M: MaintainsReviewAggregates>(id: i64) -> Boxed<()> {
+pub(crate) fn recount_boxed<M: MaintainsReviewAggregates>(id: HostKey) -> Boxed<()> {
     Box::pin(recount::<M>(id))
 }
 
 /// Recounts every row of `M`, a hundred keys at a time: how many.
 pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Result<u64> {
-    let mut after = i64::MIN;
+    let mut after: Option<HostKey> = None;
     let mut total = 0_u64;
     loop {
-        let ids: Vec<i64> = database::query::<M>()
-            .filter(col(key_column::<M>()).gt(after))
+        let query = database::query::<M>();
+        let query = match after {
+            Some(after) => query.filter(col(key_column::<M>()).gt(after)),
+            None => query,
+        };
+        let ids: Vec<HostKey> = query
             .select_column(col(key_column::<M>()))
             .order_by(col(key_column::<M>()).asc())
             .limit(CHUNK)
@@ -94,7 +99,7 @@ pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Resu
             total += 1;
         }
         match ids.last() {
-            Some(last) if ids.len() as u64 == CHUNK => after = *last,
+            Some(last) if ids.len() as u64 == CHUNK => after = Some(*last),
             _ => return Ok(total),
         }
     }

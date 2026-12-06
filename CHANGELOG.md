@@ -18,6 +18,9 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 
 ### Added
 
+- UUID and ULID host keys, as in PHP: the `uuid-keys` / `ulid-keys` features retype the
+  reviewable, author and voter columns (`REVIEWS_KEY_TYPE`, `HostKey`, `host_key_type()`); a
+  mismatched variable stops the boot. CI runs both builds on SQLite and PostgreSQL.
 - Reviews of any host model, by any host model (`{type, id}` references), with the PHP twin's
   `reviews` and `review_votes` tables.
 - `about(subject).by(author)` builder and `HasReviews::add_review`; `REVIEWS_ONE_PER_AUTHOR`

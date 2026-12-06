@@ -14,8 +14,18 @@ pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
                 .nullable()
                 .references("reviews")
                 .cascade_on_delete();
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
             table.nullable_morphs("reviewable");
+            #[cfg(feature = "uuid-keys")]
+            table.nullable_uuid_morphs("reviewable");
+            #[cfg(feature = "ulid-keys")]
+            table.nullable_ulid_morphs("reviewable");
+            #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
             table.nullable_morphs("author");
+            #[cfg(feature = "uuid-keys")]
+            table.nullable_uuid_morphs("author");
+            #[cfg(feature = "ulid-keys")]
+            table.nullable_ulid_morphs("author");
             // Null: a text-only review.
             table.tiny_integer("rating").unsigned().nullable().index();
             table.string("status").default("pending").index();

@@ -24,8 +24,10 @@ pub struct ReviewsConfig {
     #[env("REVIEWS_RUN_MIGRATIONS", default = true)]
     pub run_migrations: bool,
 
-    /// The key type of the reviewable, author and voter columns (`REVIEWS_KEY_TYPE`): only
-    /// `bigint` is supported.
+    /// The key type of the reviewable, author and voter columns (`REVIEWS_KEY_TYPE`: `bigint`,
+    /// `uuid` or `ulid`). It must be the type this build stores
+    /// ([`host_key_type`](crate::host_key_type)): `uuid` and `ulid` need the `uuid-keys` /
+    /// `ulid-keys` feature.
     #[env("REVIEWS_KEY_TYPE", default = "bigint")]
     pub key_type: String,
 
@@ -166,11 +168,22 @@ impl ReviewsConfig {
     ///
     /// # Errors
     ///
-    /// The first problem: a key type other than `bigint`, a rating bound outside its range, an
+    /// The first problem: a key type other than the one this build stores, a rating bound outside its range, an
     /// unknown status, moderator or visibility, a junk photo count, size or width, or a blank
     /// mime type or banned word.
     pub fn validate(&self) -> Result<(), ConfigError> {
-        ensure_one_of("reviews.key_type", or(&self.key_type, "bigint"), &["bigint"])?;
+        let key_type = or(&self.key_type, "bigint").to_ascii_lowercase();
+        ensure_one_of("reviews.key_type", &key_type, &["bigint", "uuid", "ulid"])?;
+        if key_type != crate::keys::host_key_type() {
+            return Err(ConfigError::invalid(
+                "reviews.key_type",
+                &self.key_type,
+                format!(
+                    "expected {}, the type this build stores (enable the `uuid-keys` or `ulid-keys` feature for another)",
+                    crate::keys::host_key_type()
+                ),
+            ));
+        }
         self.rating_range()?;
         self.default_status()?;
         ensure_one_of("reviews.moderator", or(&self.moderator, "null"), &["null", "word_list"])?;

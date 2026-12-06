@@ -2,6 +2,8 @@
 //! distributions, cached columns), the word-list moderation and messages, and a fixed scenario's
 //! rows, events, JSON resource and orderings.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use laravel::db;

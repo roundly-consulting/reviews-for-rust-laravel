@@ -15,11 +15,12 @@
 //!
 //! ```no_run
 //! # use laravel::model::model;
-//! use reviews_for_rust_laravel::{CanReview, CanVoteOnReviews, HasReviews, MaintainsReviewAggregates};
+//! use reviews_for_rust_laravel::{CanReview, CanVoteOnReviews, HasReviews, HostKey, MaintainsReviewAggregates};
 //!
+//! // `HostKey` is `i64`, or `Uuid` / `Ulid` with the `uuid-keys` / `ulid-keys` feature.
 //! #[model]
 //! pub struct Product {
-//!     pub id: i64,
+//!     pub id: HostKey,
 //!     #[default]
 //!     pub reviews_count: i64,
 //!     pub reviews_avg: Option<f64>,
@@ -27,7 +28,7 @@
 //!
 //! #[model]
 //! pub struct User {
-//!     pub id: i64,
+//!     pub id: HostKey,
 //! }
 //!
 //! impl HasReviews for Product {}
@@ -46,6 +47,7 @@ mod error;
 pub mod events;
 mod fake;
 mod helper;
+mod keys;
 mod listeners;
 mod manager;
 mod models;
@@ -67,6 +69,7 @@ pub use enums::{ModerationDecision, ReviewStatus};
 pub use error::ReviewsError;
 pub use fake::{Recorded, RecordedCall, ReviewsFake};
 pub use helper::{PendingReview, ReviewableScope, about, reviews};
+pub use keys::{HostKey, host_key_type};
 pub use manager::ReviewsManager;
 pub use models::{Review, ReviewFactory, ReviewVote, ReviewVoteFactory};
 pub use moderation::{NullModerator, ReviewModerator, WordListModerator};

@@ -1,6 +1,6 @@
 use laravel::model::{Faker, IntoCreate, create, factory, model};
 use laravel::time::Timestamp;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 /// One voter's helpful (or unhelpful) vote on a review (`review_votes`); one per voter per
 /// review, re-voting flips it.
@@ -13,7 +13,7 @@ pub struct ReviewVote {
     /// The voter's morph name.
     pub voter_type: Option<String>,
     /// The voter's key.
-    pub voter_id: Option<i64>,
+    pub voter_id: Option<crate::keys::HostKey>,
     /// `true` for helpful, `false` for unhelpful.
     pub helpful: bool,
     /// When it was cast.
@@ -27,7 +27,7 @@ impl ReviewVote {
     #[must_use]
     pub fn voter(&self) -> Option<ModelRef> {
         match (&self.voter_type, self.voter_id) {
-            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), RefKey::Int(id))),
+            (Some(kind), Some(id)) => Some(ModelRef::new(kind.clone(), id)),
             _ => None,
         }
     }
@@ -69,7 +69,7 @@ impl ReviewVoteFactory {
     ///
     /// # Panics
     ///
-    /// When the reference has a non-integer key (the reviews columns hold integers).
+    /// When the reference's key isn't one this build stores ([`HostKey`](crate::HostKey)).
     #[must_use]
     pub fn by_voter(self, voter: &ModelRef) -> Self {
         let (kind, id) = super::parts(voter);

@@ -1,5 +1,7 @@
 //! Responses, the swappable reference renderer, the fake, the moderators and the orderings.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::sync::Arc;

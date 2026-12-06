@@ -1,5 +1,6 @@
 //! The README's usage example, run as written.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
 #![allow(missing_docs)]
 
 mod common;

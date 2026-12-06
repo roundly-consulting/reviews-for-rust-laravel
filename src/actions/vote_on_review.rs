@@ -68,7 +68,11 @@ impl VoteOnReview {
     }
 }
 
-async fn existing(review: i64, voter: &ModelRef, voter_id: i64) -> Result<Option<ReviewVote>, ReviewsError> {
+async fn existing(
+    review: i64,
+    voter: &ModelRef,
+    voter_id: crate::keys::HostKey,
+) -> Result<Option<ReviewVote>, ReviewsError> {
     Ok(ReviewVote::query()
         .filter(
             ReviewVote::review_id.eq(review)

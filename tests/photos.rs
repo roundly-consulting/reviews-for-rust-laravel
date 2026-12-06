@@ -1,5 +1,7 @@
 //! Review photos through the media library: limits, private photos, warming and erasure.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use std::collections::BTreeMap;

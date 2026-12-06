@@ -33,6 +33,11 @@ mysql = [
     "media-library-for-rust-laravel/mysql",
 ]
 
+## Reviewables, authors and voters keyed by UUID (`REVIEWS_KEY_TYPE=uuid`) instead of an integer.
+uuid-keys = []
+## Reviewables, authors and voters keyed by ULID (`REVIEWS_KEY_TYPE=ulid`) instead of an integer.
+ulid-keys = []
+
 [package.metadata.docs.rs]
 features = ["sqlite"]
 

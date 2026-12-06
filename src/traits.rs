@@ -5,19 +5,20 @@
 
 use laravel::db::Builder;
 use laravel::model::Model;
-use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
+use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::data::{Distribution, RatingSummary};
 use crate::error::ReviewsError;
 use crate::helper::{PendingReview, about, api};
+use crate::keys::{self, HostKey};
 use crate::models::{Review, ReviewVote};
 
-fn reference<M: Model<Key = i64>>(model: &M) -> ModelRef {
-    ModelRef::new(M::META.morph, RefKey::Int(*M::META.key.get(model)))
+fn reference<M: Model<Key = HostKey>>(model: &M) -> ModelRef {
+    ModelRef::new(M::META.morph, *M::META.key.get(model))
 }
 
 /// A host model that gets reviewed (a product, a venue).
-pub trait HasReviews: Model<Key = i64> + Send + Sync + 'static {
+pub trait HasReviews: Model<Key = HostKey> + Send + Sync + 'static {
     /// Every review of it, owner responses included (deleted ones excluded).
     fn reviews(&self) -> Builder<Review> {
         let me = reference(self);
@@ -94,7 +95,7 @@ pub trait MaintainsReviewAggregates: HasReviews {
 /// A host model that writes reviews (a user). Register it with
 /// [`ReviewsServiceProvider::author`](crate::ReviewsServiceProvider::author) when
 /// `REVIEWS_ONE_PER_AUTHOR` is on: the rule locks the author's row.
-pub trait CanReview: Model<Key = i64> + Send + Sync + 'static {
+pub trait CanReview: Model<Key = HostKey> + Send + Sync + 'static {
     /// The reviews it wrote, owner responses included (deleted ones excluded).
     fn reviews_authored(&self) -> Builder<Review> {
         let me = reference(self);
@@ -120,7 +121,7 @@ pub trait CanReview: Model<Key = i64> + Send + Sync + 'static {
 }
 
 /// A host model that votes reviews helpful or not.
-pub trait CanVoteOnReviews: Model<Key = i64> + Send + Sync + 'static {
+pub trait CanVoteOnReviews: Model<Key = HostKey> + Send + Sync + 'static {
     /// Votes `review` helpful (or not); voting again flips the vote.
     fn vote_on(&self, review: &Review, helpful: bool) -> impl Future<Output = Result<ReviewVote, ReviewsError>> + Send {
         let (me, review) = (reference(self), review.clone());
@@ -147,13 +148,12 @@ pub trait CanVoteOnReviews: Model<Key = i64> + Send + Sync + 'static {
 }
 
 fn votes_by(voter: &ModelRef, review: i64) -> Builder<ReviewVote> {
-    // A key the columns can't hold matches no vote.
-    let id = voter.int_key().unwrap_or(i64::MIN);
-    ReviewVote::query().filter(
-        ReviewVote::review_id.eq(review)
-            & ReviewVote::voter_type.eq(Some(voter.kind.clone()))
-            & ReviewVote::voter_id.eq(Some(id)),
-    )
+    let of_review = ReviewVote::review_id.eq(review) & ReviewVote::voter_type.eq(Some(voter.kind.clone()));
+    match keys::parse(&voter.id) {
+        Some(id) => ReviewVote::query().filter(of_review & ReviewVote::voter_id.eq(Some(id))),
+        // A key the columns can't hold matches no vote.
+        None => ReviewVote::query().filter(of_review & laravel::db::any(Vec::<laravel::db::Condition>::new())),
+    }
 }
 
 impl Review {

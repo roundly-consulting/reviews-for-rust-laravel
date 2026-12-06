@@ -1,5 +1,7 @@
 //! The settings and wiring the application refuses to boot with.
 
+#![cfg(not(any(feature = "uuid-keys", feature = "ulid-keys")))]
+
 mod common;
 
 use package_toolkit_for_rust_laravel::config::ConfigError;

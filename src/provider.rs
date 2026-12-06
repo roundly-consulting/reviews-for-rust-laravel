@@ -36,11 +36,11 @@ type Registration = Arc<dyn Fn(&HostModels) + Send + Sync>;
 /// ```no_run
 /// # use laravel::model::model;
 /// # use media_library_for_rust_laravel::MediaLibraryServiceProvider;
-/// # use reviews_for_rust_laravel::{CanReview, HasReviews, MaintainsReviewAggregates, Review, ReviewsServiceProvider};
+/// # use reviews_for_rust_laravel::{CanReview, HasReviews, HostKey, MaintainsReviewAggregates, Review, ReviewsServiceProvider};
 /// # #[model]
-/// # pub struct Product { pub id: i64, #[default] pub reviews_count: i64, pub reviews_avg: Option<f64> }
+/// # pub struct Product { pub id: HostKey, #[default] pub reviews_count: i64, pub reviews_avg: Option<f64> }
 /// # #[model]
-/// # pub struct User { pub id: i64 }
+/// # pub struct User { pub id: HostKey }
 /// # impl HasReviews for Product {}
 /// # impl MaintainsReviewAggregates for Product {}
 /// # impl CanReview for User {}

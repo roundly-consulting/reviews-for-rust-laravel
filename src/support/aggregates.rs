@@ -94,6 +94,11 @@ pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Resu
             .limit(CHUNK)
             .pluck(key_column::<M>())
             .await?;
+        if let Some(after) = after
+            && ids.iter().any(|id| *id <= after)
+        {
+            return Err(stalled::<M>(after));
+        }
         for id in &ids {
             recount::<M>(*id).await?;
             total += 1;
@@ -103,6 +108,16 @@ pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Resu
             _ => return Ok(total),
         }
     }
+}
+
+/// The walk read a key at or before its cursor, so the next page would repeat this one forever.
+/// Laravel Rust binds a ULID upper case: a table holding lower-case ULIDs (PHP's `HasUlids`)
+/// compares every row as greater than the cursor.
+fn stalled<M: Model>(after: HostKey) -> laravel::Error {
+    laravel::Error::msg(format!(
+        "Recounting [{}] stopped: the keys did not move past [{after}]. ULID keys must be stored upper case.",
+        M::META.table
+    ))
 }
 
 pub(crate) fn recount_all_boxed<M: MaintainsReviewAggregates>() -> Boxed<u64> {

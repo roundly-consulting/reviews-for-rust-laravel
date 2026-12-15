@@ -244,14 +244,16 @@ impl ReviewsApi for ReviewsFake {
 
     async fn vote(&self, review: &Review, voter: &ModelRef, helpful: bool) -> Result<ReviewVote, ReviewsError> {
         let vote = self.manager.vote(review, voter, helpful).await?;
-        self.record(Recorded::Voted, review, Some(voter.clone()));
+        let counted = fresh(review).await?;
+        self.record(Recorded::Voted, &counted, Some(voter.clone()));
         Ok(vote)
     }
 
     async fn remove_vote(&self, review: &Review, voter: &ModelRef) -> Result<bool, ReviewsError> {
         let removed = self.manager.remove_vote(review, voter).await?;
         if removed {
-            self.record(Recorded::VoteRemoved, review, Some(voter.clone()));
+            let counted = fresh(review).await?;
+            self.record(Recorded::VoteRemoved, &counted, Some(voter.clone()));
         }
         Ok(removed)
     }
@@ -281,4 +283,9 @@ impl ReviewsApi for ReviewsFake {
     async fn recount_all(&self, morph: &str) -> Result<Option<u64>, ReviewsError> {
         self.manager.recount_all(morph).await
     }
+}
+
+/// `review` as stored now, with the vote counts a vote just changed (as `ReviewVoted` carries them).
+async fn fresh(review: &Review) -> Result<Review, ReviewsError> {
+    Ok(Review::find(review.id).await?.unwrap_or_else(|| review.clone()))
 }

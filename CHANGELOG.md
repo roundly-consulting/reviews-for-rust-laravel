@@ -49,3 +49,5 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
   draft token, 410 for an expired one, 500 for a storage fault) instead of always 422.
 - Force-deleting a review also deletes its trashed photos (rows and files); `clear` had skipped
   them.
+- `ReviewsFake` records a vote or a removed vote with the review's new helpful/unhelpful counts,
+  as `ReviewVoted` and the PHP fake do, not the caller's stale copy.

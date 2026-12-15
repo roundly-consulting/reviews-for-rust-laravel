@@ -163,3 +163,20 @@ async fn the_orderings_follow_the_php_twin(app: Application) -> laravel::Result<
     assert_eq!(ids(Review::query().most_helpful().get().await?)[2], newer.id);
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn the_fake_records_a_vote_with_the_new_counts(app: Application) -> laravel::Result<()> {
+    let fake = Arc::new(ReviewsFake::new());
+    app.swap_as(fake.clone() as Arc<dyn ReviewsApi>);
+    let (catalog, ada) = (common::catalog().await?, common::member().await?);
+    let voter = common::voter().await?;
+    let review = about(r(&catalog)).by(r(&ada)).rating(5).create().await?;
+    let api: &dyn ReviewsApi = fake.as_ref();
+    api.vote(&review, &r(&voter), true).await?;
+    assert_eq!(fake.recorded(Recorded::Voted)[0].review.helpful_count, 1);
+    api.remove_vote(&review, &r(&voter)).await?;
+    assert_eq!(fake.recorded(Recorded::VoteRemoved)[0].review.helpful_count, 0);
+    api.vote(&review, &r(&voter), false).await?;
+    assert_eq!(fake.recorded(Recorded::Voted)[1].review.unhelpful_count, 1);
+    Ok(())
+}

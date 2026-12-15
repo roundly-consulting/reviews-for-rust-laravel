@@ -6,7 +6,7 @@ use super::moderate_review::settle;
 use super::{transaction, validate};
 use crate::config::ReviewsConfig;
 use crate::data::{NewReview, PendingPhoto, ReviewSubmission};
-use crate::error::ReviewsError;
+use crate::error::{ReviewsError, framework};
 use crate::events::{ReviewApproved, ReviewCreated, ReviewRejected};
 use crate::models::Review;
 use crate::support::hosts::{key, registry};
@@ -72,7 +72,7 @@ impl CreateReview {
             verified: input.verified,
         };
         let settled = settle(&submission, None, input.approved || config.auto_approve, None, &config).await?;
-        let review = transaction(async || {
+        let write = async || {
             if config.one_per_author {
                 registry().await.lock_author(&input.author).await?;
                 guard_against_duplicate(&input, true).await?;
@@ -93,8 +93,21 @@ impl CreateReview {
             .await?;
             attach_photos(&review, &input.photos, &config).await?;
             Ok(review)
-        })
-        .await?;
+        };
+        // The author's row lock lasts as long as a transaction on its model's connection, so an
+        // author on another connection gets one around the whole write (as the PHP twin does).
+        let elsewhere = if config.one_per_author {
+            registry().await.author_connection(&input.author)
+        } else {
+            None
+        };
+        let review = match elsewhere {
+            Some(connection) => laravel::db::connection(connection)?
+                .transaction(async |_tx| transaction(write).await.map_err(framework))
+                .await
+                .map_err(ReviewsError::lift)?,
+            None => transaction(write).await?,
+        };
         ReviewCreated { review: review.clone() }.dispatch().await?;
         if review.is_approved() {
             ReviewApproved { review: review.clone() }.dispatch().await?;

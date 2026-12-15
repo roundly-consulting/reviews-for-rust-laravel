@@ -43,3 +43,5 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 
 - The aggregate recount runs its transaction, subject row lock and write on the subject model's own
   connection, like PHP, instead of the default one.
+- With `REVIEWS_ONE_PER_AUTHOR` on, an author model on another connection keeps its row lock for
+  the whole create: the write runs inside a transaction on that connection too.

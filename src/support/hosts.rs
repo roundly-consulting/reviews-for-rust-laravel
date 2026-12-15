@@ -22,6 +22,13 @@ type RecountFn = fn(HostKey) -> Boxed<()>;
 /// Recounts every row of the model: how many.
 type RecountAllFn = fn() -> Boxed<u64>;
 
+/// A registered author model: how to lock its row, and the connection its model names.
+#[derive(Clone, Copy)]
+struct Author {
+    lock: LockFn,
+    connection: Option<&'static str>,
+}
+
 #[derive(Clone, Copy)]
 struct Aggregates {
     recount: RecountFn,
@@ -31,7 +38,7 @@ struct Aggregates {
 /// The registry, one entry per morph name.
 #[derive(Default)]
 pub struct HostModels {
-    authors: RwLock<BTreeMap<&'static str, LockFn>>,
+    authors: RwLock<BTreeMap<&'static str, Author>>,
     aggregates: RwLock<BTreeMap<&'static str, Aggregates>>,
 }
 
@@ -57,7 +64,13 @@ impl HostModels {
     /// Registers the author model `M`.
     pub(crate) fn register_author<M: Model<Key = HostKey>>(&self) {
         if let Ok(mut entries) = self.authors.write() {
-            entries.insert(M::META.morph, lock::<M>);
+            entries.insert(
+                M::META.morph,
+                Author {
+                    lock: lock::<M>,
+                    connection: M::META.connection,
+                },
+            );
         }
     }
 
@@ -89,11 +102,22 @@ impl HostModels {
             .and_then(|entries| entries.get(author.kind.as_str()).copied());
         match entry {
             // A missing row has nothing to lock: the PHP twin skips an unsaved author too.
-            Some(lock) => Ok(lock(id).await.map(|_| ())?),
+            Some(author) => Ok((author.lock)(id).await.map(|_| ())?),
             None => Err(ReviewsError::UnregisteredAuthor {
                 morph: author.kind.clone(),
             }),
         }
+    }
+
+    /// The connection `author`'s model reads and writes through, when it isn't the default one:
+    /// its row lock lasts only as long as a transaction on that connection.
+    pub(crate) fn author_connection(&self, author: &ModelRef) -> Option<&'static str> {
+        let connection = self
+            .authors
+            .read()
+            .ok()
+            .and_then(|entries| entries.get(author.kind.as_str()).and_then(|entry| entry.connection))?;
+        (connection != laravel::db::manager().default_connection_name()).then_some(connection)
     }
 
     /// Whether `subject`'s model keeps cached aggregates.

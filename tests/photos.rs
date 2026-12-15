@@ -251,3 +251,25 @@ async fn a_media_error_keeps_the_media_librarys_status(app: Application) -> lara
     assert_eq!(laravel::Error::from(error).status().as_u16(), 404);
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn erasing_a_review_purges_its_trashed_photos_too(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    storage::fake("public")?;
+    let (scope, ada) = scope().await?;
+    let review = scope
+        .by(r(&ada))
+        .rating(5)
+        .with_photo(jpeg(8, 8), "a.jpg")
+        .with_photo(jpeg(8, 8), "b.jpg")
+        .create()
+        .await?;
+    let photo = Media::query().first().await?.expect("a photo");
+    media_library().await?.trash(&photo).await?;
+    let original = photo.original_path();
+    assert!(storage::disk("public")?.exists(&original).await?);
+    reviews().await?.force_delete(&review).await?;
+    assert_eq!(Media::query().count().await?, 0, "the trashed photo goes too");
+    assert!(!storage::disk("public")?.exists(&original).await?, "and its files");
+    Ok(())
+}

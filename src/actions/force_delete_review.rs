@@ -44,7 +44,8 @@ impl ForceDeleteReview {
 }
 
 /// Clears the review's photos bucket when it holds anything (so a host that never registered
-/// reviews with the media library isn't asked to).
+/// reviews with the media library isn't asked to), trashed photos included: erasure leaves no
+/// photo (row or file) behind.
 async fn purge_photos(review: &Review) -> Result<(), ReviewsError> {
     let bucket = ReviewsConfig::current().photo_bucket();
     let stored = Media::query()
@@ -53,10 +54,16 @@ async fn purge_photos(review: &Review) -> Result<(), ReviewsError> {
                 & Media::model_id.eq(Some(review.id.to_string()))
                 & Media::bucket_name.eq(bucket.clone()),
         )
-        .exists()
+        .get()
         .await?;
-    if stored {
-        ModelMedia::new(review.model_ref()).clear(&bucket).await?;
+    if stored.is_empty() {
+        return Ok(());
+    }
+    let media = ModelMedia::new(review.model_ref());
+    media.clear(&bucket).await?;
+    // `clear` skips trashed media; delete those one by one.
+    for trashed in stored.iter().filter(|photo| photo.deleted_at.is_some()) {
+        media.delete(trashed).await?;
     }
     Ok(())
 }

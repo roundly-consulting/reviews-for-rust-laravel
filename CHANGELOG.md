@@ -47,3 +47,5 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
   the whole create: the write runs inside a transaction on that connection too.
 - `ReviewsError::Media` answers with the media library error's own HTTP status (404 for an unknown
   draft token, 410 for an expired one, 500 for a storage fault) instead of always 422.
+- Force-deleting a review also deletes its trashed photos (rows and files); `clear` had skipped
+  them.

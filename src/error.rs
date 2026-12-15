@@ -64,9 +64,12 @@ pub enum ReviewsError {
     UnsupportedKey(ModelRef),
 
     /// The media library refused a photo (its type, size, URL, …). The media library's own
-    /// [`MediaError`] is inside: [`ReviewsError::media`] reads it.
+    /// [`MediaError`] is inside: [`ReviewsError::media`] reads it. The HTTP status is the media
+    /// library's own (404 for an unknown draft token, 500 for a storage fault, ...).
     #[error("{0}")]
-    #[status(422)]
+    // The derive evaluates a non-literal status as an expression over the error, bound as
+    // `__laravel_error`; the wrapped error's status depends on which media error it is.
+    #[status(media_status(__laravel_error))]
     Media(laravel::Error),
 
     /// A setting the package can't run with (the PHP `InvalidConfigurationException`).
@@ -97,6 +100,14 @@ fn too_many(max: u64) -> String {
         i64::try_from(max).unwrap_or(i64::MAX),
         &[("max", &max.to_string())],
     )
+}
+
+/// The status of the media library's error inside [`ReviewsError::Media`].
+fn media_status(error: &ReviewsError) -> laravel::http::StatusCode {
+    match error {
+        ReviewsError::Media(inner) => inner.status(),
+        _ => laravel::http::StatusCode::UNPROCESSABLE_ENTITY,
+    }
 }
 
 impl From<laravel::Error> for ReviewsError {

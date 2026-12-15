@@ -234,3 +234,20 @@ async fn erasing_a_review_purges_its_photos(app: Application) -> laravel::Result
     assert_eq!(Media::not_trashed().count().await?, 0);
     Ok(())
 }
+
+#[laravel::test(app = common::create)]
+async fn a_media_error_keeps_the_media_librarys_status(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    storage::fake("public")?;
+    let (scope, ada) = scope().await?;
+    let error = scope
+        .by(r(&ada))
+        .rating(5)
+        .with_draft_photo("no-such-token")
+        .create()
+        .await
+        .expect_err("an unknown draft token");
+    assert!(error.media().is_some());
+    assert_eq!(laravel::Error::from(error).status().as_u16(), 404);
+    Ok(())
+}

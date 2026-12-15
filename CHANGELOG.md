@@ -45,3 +45,5 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
   connection, like PHP, instead of the default one.
 - With `REVIEWS_ONE_PER_AUTHOR` on, an author model on another connection keeps its row lock for
   the whole create: the write runs inside a transaction on that connection too.
+- `ReviewsError::Media` answers with the media library error's own HTTP status (404 for an unknown
+  draft token, 410 for an expired one, 500 for a storage fault) instead of always 422.

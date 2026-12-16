@@ -42,7 +42,7 @@ fn new_key() -> HostKey {
     }
     #[cfg(feature = "ulid-keys")]
     {
-        laravel::str::ulid()
+        HostKey::generate()
     }
 }
 
@@ -241,11 +241,11 @@ async fn a_key_type_other_than_the_build_stores_stops_the_boot() {
     assert!(upper.is_ok(), "the build's key type in any case boots");
 }
 
-// Laravel Rust binds a ULID upper case and PHP's `HasUlids` stores it lower case, so a cursor over
-// lower-case keys never moves: the walk stops with an error instead of repeating a page forever.
+/// Q28: ULID keys bind lower case, as PHP's `HasUlids` stores them, so a keyset walk over a table
+/// PHP wrote moves past every page and recounts every row.
 #[cfg(feature = "ulid-keys")]
 #[laravel::test(app = keyed)]
-async fn recounting_lower_case_ulids_stops_instead_of_looping(app: Application) -> laravel::Result<()> {
+async fn recounting_lower_case_ulids_walks_every_row(app: Application) -> laravel::Result<()> {
     let _ = &app;
     let rows: Vec<_> = (0..101)
         .map(|_| laravel::db::values! { id: laravel::str::ulid().to_string().to_ascii_lowercase() })
@@ -258,14 +258,41 @@ async fn recounting_lower_case_ulids_stops_instead_of_looping(app: Application) 
     let Ok(walked) = walked else {
         panic!("it repeated a page forever");
     };
-    // SQLite compares bytes: every lower-case key sorts after the upper-case cursor, so the walk
-    // must stop with an error. PostgreSQL's default collation orders letters case-insensitively,
-    // so there it may finish.
-    if std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite") {
-        let Err(error) = walked else {
-            panic!("the walk must stop with an error, got {walked:?}");
-        };
-        assert!(error.to_string().contains("did not move past"), "{error}");
-    }
+    assert_eq!(walked?, Some(101));
+    Ok(())
+}
+
+/// Q28: ULID reviewable, author and voter keys are stored lower case, as PHP's `HasUlids` writes
+/// them, so rows PHP wrote are found however the caller spells the key.
+#[cfg(feature = "ulid-keys")]
+#[laravel::test(app = keyed)]
+async fn ulid_host_keys_are_stored_and_matched_lower_case(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let ada = member().await?;
+    let shop = catalog().await?;
+    let review = shop
+        .add_review(ModelRef::of(&ada))
+        .rating(5)
+        .approved()
+        .create()
+        .await?;
+    reviews().await?.vote(&review, &ModelRef::of(&ada), true).await?;
+    let lower = |column: &'static str, table: &'static str| async move {
+        laravel::db::table(table).select([column]).pluck::<String>(column).await
+    };
+    assert_eq!(
+        lower("author_id", "reviews").await?,
+        vec![ada.id.to_string().to_lowercase()]
+    );
+    assert_eq!(
+        lower("reviewable_id", "reviews").await?,
+        vec![shop.id.to_string().to_lowercase()]
+    );
+    assert_eq!(
+        lower("voter_id", "review_votes").await?,
+        vec![ada.id.to_string().to_lowercase()]
+    );
+    let upper = ModelRef::new("Member", ada.id.to_string().to_uppercase());
+    assert_eq!(Review::query().filter(Review::authored_by(&upper)).count().await?, 1);
     Ok(())
 }

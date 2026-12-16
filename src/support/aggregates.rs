@@ -111,11 +111,11 @@ pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Resu
 }
 
 /// The walk read a key at or before its cursor, so the next page would repeat this one forever.
-/// Laravel Rust binds a ULID upper case: a table holding lower-case ULIDs (PHP's `HasUlids`)
-/// compares every row as greater than the cursor.
+/// ULID keys bind lower case (PHP's `HasUlids`); a table that still mixes in upper-case keys an
+/// older build wrote doesn't sort by time under byte order, so the cursor can fall behind.
 fn stalled<M: Model>(after: HostKey) -> laravel::Error {
     laravel::Error::msg(format!(
-        "Recounting [{}] stopped: the keys did not move past [{after}]. ULID keys must be stored upper case.",
+        "Recounting [{}] stopped: the keys did not move past [{after}]. ULID keys must be stored lower case.",
         M::META.table
     ))
 }

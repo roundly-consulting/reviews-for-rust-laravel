@@ -112,9 +112,12 @@ async fn a_recount_skips_a_trashed_subject(app: Application) -> laravel::Result<
             .create()
             .await?;
     }
-    laravel::db::table("catalogs")
-        .filter(laravel::db::col("id").eq(trashed.id))
-        .update(laravel::db::values! { deleted_at: laravel::time::Timestamp::now().to_string() })
+    laravel::db::default_connection()?
+        .query(laravel::db::AssertSqlSafe(format!(
+            "update catalogs set deleted_at = CURRENT_TIMESTAMP where id = {}",
+            trashed.id
+        )))
+        .statement()
         .await?;
     assert_eq!(reviews().await?.recount_all("Catalog").await?, Some(1));
     assert_eq!(cached(&kept).await?, (1, Some(4.0)));

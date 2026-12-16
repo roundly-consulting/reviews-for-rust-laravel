@@ -47,6 +47,8 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 
 ### Fixed
 
+- On MySQL, photo counts no longer fail with "Illegal mix of collations" when the connection's
+  collation differs from the `media` table's: the review key cast carries `collate utf8mb4_bin`.
 - The aggregate recount runs its transaction, subject row lock and write on the subject model's own
   connection, like PHP, instead of the default one.
 - With `REVIEWS_ONE_PER_AUTHOR` on, an author model on another connection keeps its row lock for

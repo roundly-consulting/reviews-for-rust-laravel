@@ -53,19 +53,22 @@ pub(crate) async fn distribution(reviewable: &ModelRef) -> Result<Distribution, 
 }
 
 /// The approved reviews' photos (`None` with photos off): media in the photos bucket owned by
-/// one of them. The media key column is text, so the review key is cast to compare.
+/// one of them. The media key column is text, so the review key is cast to compare. On MySQL the
+/// cast takes the connection's collation, which needn't be the table's (Laravel Rust 0.3 connects as
+/// `utf8mb4_general_ci`, a MySQL 8 table defaults to `utf8mb4_0900_ai_ci`): an explicit binary
+/// collation keeps the comparison legal, and a key of digits compares the same under any of them.
 fn photos(reviewable: &ModelRef) -> Result<Option<Builder<Media>>, ReviewsError> {
     let config = ReviewsConfig::current();
     if !config.photos_enabled {
         return Ok(None);
     }
-    let string = match db::default_connection()?.driver() {
-        Driver::MySql | Driver::MariaDb => "char",
-        _ => "varchar",
+    let cast = match db::default_connection()?.driver() {
+        Driver::MySql | Driver::MariaDb => "cast(reviews.id as char) collate utf8mb4_bin",
+        _ => "cast(reviews.id as varchar)",
     };
     let keys = approved(reviewable)?
         .select_column("id")
-        .select([db::raw!(AssertSqlSafe(format!("cast(reviews.id as {string})")))]);
+        .select([db::raw!(AssertSqlSafe(cast))]);
     Ok(Some(Media::not_trashed().filter(
         Media::bucket_name.eq(config.photo_bucket())
             & Media::model_type.eq(Some(<Review as laravel::model::Model>::META.morph.to_owned()))

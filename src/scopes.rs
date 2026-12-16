@@ -1,7 +1,7 @@
 //! The review orderings (the PHP `latestFirst` and `mostHelpful` scopes), as builder methods.
 
 use laravel::context::Context;
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::AssertSqlSafe;
 use laravel::db::{self, Builder, Driver};
 
 use crate::models::Review;

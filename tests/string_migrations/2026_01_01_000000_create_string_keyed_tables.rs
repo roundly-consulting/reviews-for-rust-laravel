@@ -1,9 +1,9 @@
 //! Host tables keyed by the build's key type: `entities` (members) and `catalogs`, with the
 //! aggregate columns the PHP twin's stub adds.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("entities", |table| {
             #[cfg(feature = "uuid-keys")]

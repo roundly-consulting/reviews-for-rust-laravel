@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use laravel::db::sqlx::AssertSqlSafe;
+use laravel::db::AssertSqlSafe;
 use laravel::db::{self, Builder, Driver, col};
 use media_library_for_rust_laravel::Media;
 use package_toolkit_for_rust_laravel::reference::ModelRef;

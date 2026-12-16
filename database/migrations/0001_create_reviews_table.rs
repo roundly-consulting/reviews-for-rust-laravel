@@ -1,9 +1,9 @@
 //! One row per review or owner response: the subject, the author, the rating and text, the
 //! moderation status, the verified flag, the helpful tallies and the soft-delete stamp.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     tx.schema()
         .create("reviews", |table| {
             table.id();

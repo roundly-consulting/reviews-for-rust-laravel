@@ -2,11 +2,11 @@
 //! `create_reviews_table`. The Rust `0001` creates the cascading key itself, so there is nothing
 //! to switch; the file keeps the twins' migration lists in step.
 
-use laravel::db::AnyTransaction;
+use laravel::db::Transaction;
 
 // The migrator awaits every migration.
 #[allow(clippy::unused_async)]
-pub async fn migrate(tx: &mut AnyTransaction<'_>) -> laravel::Result<()> {
+pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
     let _ = tx;
     Ok(())
 }

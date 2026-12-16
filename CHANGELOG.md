@@ -8,6 +8,7 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 
 ### Changed
 
+- Builds on Laravel Rust 0.3 (`laravel-rust = "0.3"`); migrations take 0.3's `Transaction`.
 - `reviews()` and `ReviewsManager` return an error instead of panicking outside a running
   application.
 - Host keys are read only in their canonical spelling: the string `"7"` is the integer `7`, and

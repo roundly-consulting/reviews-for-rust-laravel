@@ -11,6 +11,7 @@ use laravel::foundation::ApplicationBuilder;
 use laravel::model::{create, model};
 use laravel::testing::prelude::*;
 use media_library_for_rust_laravel::MediaLibraryServiceProvider;
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 use reviews_for_rust_laravel::events::{
     ReviewApproved, ReviewCreated, ReviewDeleted, ReviewRejected, ReviewResponded, ReviewUpdated, ReviewVerified,
@@ -61,6 +62,11 @@ impl Catalog {
 
 impl HasReviews for Catalog {}
 impl MaintainsReviewAggregates for Catalog {}
+
+/// Soft-deleted, as a PHP model with `SoftDeletes`; the model doesn't map the column.
+impl SoftDeletable for Catalog {
+    const DELETED_AT: Option<&'static str> = Some("deleted_at");
+}
 
 pub fn on_sqlite() -> bool {
     std::env::var("DB_CONNECTION").map_or(true, |connection| connection == "sqlite")

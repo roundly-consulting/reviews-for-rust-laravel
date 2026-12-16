@@ -97,6 +97,31 @@ async fn a_recount_walks_every_row(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Q25: `recount_all` skips a trashed subject, as PHP's `reviews:recount` walks `query()` under
+/// `SoftDeletes`.
+#[laravel::test(app = common::create)]
+async fn a_recount_skips_a_trashed_subject(app: Application) -> laravel::Result<()> {
+    let _ = &app;
+    let kept = common::catalog().await?;
+    let trashed = common::catalog().await?;
+    for catalog in [&kept, &trashed] {
+        about(r(catalog))
+            .by(r(&common::member().await?))
+            .rating(4)
+            .approved()
+            .create()
+            .await?;
+    }
+    laravel::db::table("catalogs")
+        .filter(laravel::db::col("id").eq(trashed.id))
+        .update(laravel::db::values! { deleted_at: laravel::time::Timestamp::now().to_string() })
+        .await?;
+    assert_eq!(reviews().await?.recount_all("Catalog").await?, Some(1));
+    assert_eq!(cached(&kept).await?, (1, Some(4.0)));
+    assert_eq!(cached(&trashed).await?, (0, None), "the trashed row is left alone");
+    Ok(())
+}
+
 #[laravel::test(app = common::create)]
 async fn deleting_restoring_and_erasing(app: Application) -> laravel::Result<()> {
     let _ = &app;
@@ -147,6 +172,7 @@ pub struct SecondCatalog {
 
 impl reviews_for_rust_laravel::HasReviews for SecondCatalog {}
 impl MaintainsReviewAggregates for SecondCatalog {}
+impl package_toolkit_for_rust_laravel::database::SoftDeletable for SecondCatalog {}
 
 fn create_with_second() -> Application {
     common::configure_with(common::provider().aggregates::<SecondCatalog>(), &[]).create()

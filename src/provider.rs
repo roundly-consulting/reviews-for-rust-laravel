@@ -22,6 +22,7 @@ use crate::models::Review;
 use crate::moderation::{NullModerator, ReviewModerator, WordListModerator};
 use crate::support::hosts::HostModels;
 use crate::traits::{CanReview, MaintainsReviewAggregates};
+use package_toolkit_for_rust_laravel::database::SoftDeletable;
 
 laravel::db::migrations!(fn migrations = "database/migrations");
 
@@ -36,13 +37,14 @@ type Registration = Arc<dyn Fn(&HostModels) + Send + Sync>;
 /// ```no_run
 /// # use laravel::model::model;
 /// # use media_library_for_rust_laravel::MediaLibraryServiceProvider;
-/// # use reviews_for_rust_laravel::{CanReview, HasReviews, HostKey, MaintainsReviewAggregates, Review, ReviewsServiceProvider};
+/// # use reviews_for_rust_laravel::{CanReview, HasReviews, HostKey, MaintainsReviewAggregates, Review, ReviewsServiceProvider, SoftDeletable};
 /// # #[model]
 /// # pub struct Product { pub id: HostKey, #[default] pub reviews_count: i64, pub reviews_avg: Option<f64> }
 /// # #[model]
 /// # pub struct User { pub id: HostKey }
 /// # impl HasReviews for Product {}
 /// # impl MaintainsReviewAggregates for Product {}
+/// # impl SoftDeletable for Product {}
 /// # impl CanReview for User {}
 /// # fn app(builder: laravel::foundation::ApplicationBuilder) -> laravel::foundation::ApplicationBuilder {
 /// builder.with_providers(|providers| {
@@ -84,9 +86,10 @@ impl ReviewsServiceProvider {
     }
 
     /// Registers the subject model `M`, whose `reviews_count` / `reviews_avg` columns the package
-    /// keeps in sync with `REVIEWS_CACHE_AGGREGATES` on (and `reviews:recount` rebuilds).
+    /// keeps in sync with `REVIEWS_CACHE_AGGREGATES` on (and `reviews:recount` rebuilds). A
+    /// trashed `M` ([`SoftDeletable`]) is left out of `reviews:recount`, as in PHP.
     #[must_use]
-    pub fn aggregates<M: MaintainsReviewAggregates>(mut self) -> Self {
+    pub fn aggregates<M: MaintainsReviewAggregates + SoftDeletable>(mut self) -> Self {
         self.models.push(Arc::new(HostModels::register_aggregates::<M>));
         self
     }

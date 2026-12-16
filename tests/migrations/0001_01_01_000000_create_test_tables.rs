@@ -14,6 +14,7 @@ pub async fn migrate(tx: &mut Transaction<'_>) -> laravel::Result<()> {
             table.id();
             table.integer("reviews_count").unsigned().default("0");
             table.decimal("reviews_avg", 8, 4).nullable();
+            table.timestamp("deleted_at").nullable();
         })
         .await
 }

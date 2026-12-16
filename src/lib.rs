@@ -15,7 +15,9 @@
 //!
 //! ```no_run
 //! # use laravel::model::model;
-//! use reviews_for_rust_laravel::{CanReview, CanVoteOnReviews, HasReviews, HostKey, MaintainsReviewAggregates};
+//! use reviews_for_rust_laravel::{
+//!     CanReview, CanVoteOnReviews, HasReviews, HostKey, MaintainsReviewAggregates, SoftDeletable,
+//! };
 //!
 //! // `HostKey` is `i64`, or `Uuid` / `LowerUlid` with the `uuid-keys` / `ulid-keys` feature.
 //! #[model]
@@ -33,6 +35,7 @@
 //!
 //! impl HasReviews for Product {}
 //! impl MaintainsReviewAggregates for Product {}
+//! impl SoftDeletable for Product {} // or `const DELETED_AT` for a soft-deleted model
 //! impl CanReview for User {}
 //! impl CanVoteOnReviews for User {}
 //! ```
@@ -82,6 +85,9 @@ pub use traits::{CanReview, CanVoteOnReviews, HasReviews, MaintainsReviewAggrega
 // enums' labels (`Helpers`) without adding the toolkit or the enums crate themselves.
 pub use enums_for_rust_laravel::Helpers;
 pub use package_toolkit_for_rust_laravel::async_trait;
+/// The host-model soft-delete hook a subject registered with
+/// [`ReviewsServiceProvider::aggregates`] implements (`impl SoftDeletable for Product {}`).
+pub use package_toolkit_for_rust_laravel::database::SoftDeletable;
 pub use package_toolkit_for_rust_laravel::reference::{ModelRef, RefKey};
 
 /// The translation namespace (`reviews::messages.…`).

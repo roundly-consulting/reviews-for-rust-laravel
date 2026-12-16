@@ -7,7 +7,7 @@ use std::sync::RwLock;
 
 use laravel::db::col;
 use laravel::model::Model;
-use package_toolkit_for_rust_laravel::database;
+use package_toolkit_for_rust_laravel::database::{self, SoftDeletable};
 use package_toolkit_for_rust_laravel::reference::ModelRef;
 
 use crate::error::ReviewsError;
@@ -75,7 +75,7 @@ impl HostModels {
     }
 
     /// Registers the subject model `M`, whose aggregate columns the package maintains.
-    pub(crate) fn register_aggregates<M: MaintainsReviewAggregates>(&self) {
+    pub(crate) fn register_aggregates<M: MaintainsReviewAggregates + SoftDeletable>(&self) {
         if let Ok(mut entries) = self.aggregates.write() {
             entries.insert(
                 M::META.morph,

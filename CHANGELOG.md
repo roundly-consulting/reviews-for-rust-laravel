@@ -12,6 +12,8 @@ All notable changes to `reviews-for-rust-laravel` are documented in this file. T
 - With `ulid-keys`, `HostKey` is the toolkit's `LowerUlid`: `reviewable_id`, `author_id` and `voter_id`
   are bound and stored lower case, as PHP's `HasUlids` writes them, so rows the PHP twin wrote match on
   PostgreSQL and SQLite and `recount_all` walks them.
+- `.aggregates::<M>()` takes an `M: SoftDeletable` (re-exported from the toolkit): `recount_all`
+  (`reviews:recount`) skips a trashed subject, as PHP's `query()->chunkById()` under `SoftDeletes`.
 - `reviews()` and `ReviewsManager` return an error instead of panicking outside a running
   application.
 - Host keys are read only in their canonical spelling: the string `"7"` is the integer `7`, and

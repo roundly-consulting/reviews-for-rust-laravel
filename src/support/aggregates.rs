@@ -5,7 +5,7 @@ use std::pin::Pin;
 
 use laravel::db::{self, Values, col};
 use laravel::model::Model;
-use package_toolkit_for_rust_laravel::database;
+use package_toolkit_for_rust_laravel::database::{self, SoftDeletable};
 
 use crate::keys::HostKey;
 use crate::models::Review;
@@ -78,12 +78,13 @@ pub(crate) fn recount_boxed<M: MaintainsReviewAggregates>(id: HostKey) -> Boxed<
     Box::pin(recount::<M>(id))
 }
 
-/// Recounts every row of `M`, a hundred keys at a time: how many.
-pub(crate) async fn recount_all<M: MaintainsReviewAggregates>() -> laravel::Result<u64> {
+/// Recounts every row of `M`, a hundred keys at a time: how many. A trashed row is skipped, as
+/// PHP's `query()->chunkById()` under `SoftDeletes`.
+pub(crate) async fn recount_all<M: MaintainsReviewAggregates + SoftDeletable>() -> laravel::Result<u64> {
     let mut after: Option<HostKey> = None;
     let mut total = 0_u64;
     loop {
-        let query = database::query::<M>();
+        let query = database::query_without_trashed::<M>();
         let query = match after {
             Some(after) => query.filter(col(key_column::<M>()).gt(after)),
             None => query,
@@ -120,6 +121,6 @@ fn stalled<M: Model>(after: HostKey) -> laravel::Error {
     ))
 }
 
-pub(crate) fn recount_all_boxed<M: MaintainsReviewAggregates>() -> Boxed<u64> {
+pub(crate) fn recount_all_boxed<M: MaintainsReviewAggregates + SoftDeletable>() -> Boxed<u64> {
     Box::pin(recount_all::<M>())
 }

@@ -12,7 +12,7 @@ use laravel::testing::prelude::*;
 use media_library_for_rust_laravel::MediaLibraryServiceProvider;
 use reviews_for_rust_laravel::{
     CanReview, CanVoteOnReviews, HasReviews, HostKey, MaintainsReviewAggregates, ModelRef, Review, ReviewResource,
-    ReviewVote, ReviewsError, ReviewsServiceProvider, about, host_key_type, reviews,
+    ReviewVote, ReviewsError, ReviewsServiceProvider, SoftDeletable, about, host_key_type, reviews,
 };
 
 laravel::db::migrations!(fn string_migrations = "tests/string_migrations");
@@ -34,6 +34,7 @@ pub struct Catalog {
 
 impl HasReviews for Catalog {}
 impl MaintainsReviewAggregates for Catalog {}
+impl SoftDeletable for Catalog {}
 
 fn new_key() -> HostKey {
     #[cfg(feature = "uuid-keys")]

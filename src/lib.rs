@@ -19,7 +19,7 @@
 //!     CanReview, CanVoteOnReviews, HasReviews, HostKey, MaintainsReviewAggregates, SoftDeletable,
 //! };
 //!
-//! // `HostKey` is `i64`, or `Uuid` / `LowerUlid` with the `uuid-keys` / `ulid-keys` feature.
+//! // `HostKey` is `i64`, or `Uuid` / `Ulid` with the `uuid-keys` / `ulid-keys` feature.
 //! #[model]
 //! pub struct Product {
 //!     pub id: HostKey,

@@ -27,7 +27,7 @@ same rounding, same JSON.
 
 ## Installation
 
-Requires Rust 1.99 and Laravel Rust 0.3.
+Requires Rust 1.99 and Laravel Rust 0.4.
 
 ```bash
 cargo add reviews-for-rust-laravel
@@ -40,7 +40,7 @@ own `laravel-rust` driver feature (`database-postgres`, `database-mysql` or `dat
 completes the build. Hosts keyed by UUID or ULID (`REVIEWS_KEY_TYPE`) enable the matching feature:
 
 ```toml
-reviews-for-rust-laravel = { version = "0.1", features = ["uuid-keys"] } # or "ulid-keys"
+reviews-for-rust-laravel = { version = "0.2", features = ["uuid-keys"] } # or "ulid-keys"
 ```
 
 ## Usage

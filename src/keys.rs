@@ -17,7 +17,7 @@ pub type HostKey = i64;
 /// A host model's key as the `*_id` columns store it (the `ulid-keys` feature), bound and stored
 /// lower case as PHP's `HasUlids` writes it.
 #[cfg(feature = "ulid-keys")]
-pub type HostKey = package_toolkit_for_rust_laravel::ulid::LowerUlid;
+pub type HostKey = laravel::str::Ulid;
 /// A host model's key as the `*_id` columns store it (the `uuid-keys` feature).
 #[cfg(feature = "uuid-keys")]
 pub type HostKey = laravel::str::Uuid;
@@ -50,7 +50,7 @@ pub(crate) const fn described() -> &'static str {
 /// `key` as this build's host key, only in its canonical spelling, so one model never answers to
 /// two keys: an integer as `5` or `"5"` (never `"05"`, `"+5"` or `" 5"`); a UUID in its lowercase
 /// hyphenated form; a ULID in its 26 characters, all lower case (as PHP's `HasUlids` stores it) or
-/// all upper case (as Laravel Rust's `Ulid` prints it), never mixed.
+/// all upper case, never mixed.
 #[must_use]
 pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
     #[cfg(not(any(feature = "ulid-keys", feature = "uuid-keys")))]
@@ -69,9 +69,7 @@ pub(crate) fn parse(key: &RefKey) -> Option<HostKey> {
         let RefKey::String(text) = key else {
             return None;
         };
-        text.parse::<HostKey>()
-            .ok()
-            .filter(|ulid| ulid.to_string().eq_ignore_ascii_case(text))
+        package_toolkit_for_rust_laravel::ulid::parse_one_case(text)
     }
 }
 
